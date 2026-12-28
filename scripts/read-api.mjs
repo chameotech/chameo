@@ -1,9 +1,9 @@
 import {createServer} from 'node:http';
-import {createPublicClient,http,isAddress,formatEther,parseEther} from 'viem';
-import {xLayerTestnet} from 'viem/chains';
+import {createPublicClient,isAddress,formatEther,parseEther} from 'viem';
+import {chain as xLayerTestnet,rpcTransport} from '../src/chain.mjs';
 import fs from 'node:fs';
 const {abi}=JSON.parse(fs.readFileSync(new URL('../src/vault.json',import.meta.url),'utf8'));
-const client=createPublicClient({chain:xLayerTestnet,transport:http(undefined,{timeout:8000,retryCount:0})});
+const client=createPublicClient({chain:xLayerTestnet,transport:rpcTransport()});
 const reasons=['allowed','paused','agent_inactive','recipient_not_allowed','invalid_amount','daily_limit','insufficient_balance'];
 const requireAddress=s=>{if(!s||!isAddress(s))throw new Error('Invalid EVM address');return s};
 const requireAmount=s=>{if(!s||!/^[0-9]+(\.[0-9]{1,18})?$/.test(s))throw new Error('Invalid OKB amount');const n=parseEther(s);if(n>=2n**256n)throw new Error('Amount out of range');return n};
@@ -15,7 +15,7 @@ createServer(async(req,res)=>{
  inflight++;
  try{
  const u=new URL(req.url,'http://localhost');const q=u.searchParams;
- if(u.pathname==='/health'){const block=await client.getBlockNumber();reply(res,200,{chainId:xLayerTestnet.id,block:String(block)});return;}
+ if(u.pathname==='/health'){if(await client.getChainId()!==xLayerTestnet.id)throw Error('RPC chain mismatch');const block=await client.getBlockNumber();reply(res,200,{chainId:xLayerTestnet.id,block:String(block)});return;}
  if(u.pathname!=='/vault'&&u.pathname!=='/preview'){reply(res,404,{error:'Use /health, /vault or /preview'});return;}
  let address,agent,recipient,value;
  try{address=requireAddress(q.get('address'));if(u.pathname==='/preview'){agent=requireAddress(q.get('agent'));recipient=requireAddress(q.get('recipient'));value=requireAmount(q.get('amount'));}}

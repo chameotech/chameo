@@ -20,7 +20,7 @@ Use a separate test wallet with test OKB on chain 1952. Open Console, deploy the
 - Canvas 2D projected isometric grid; pointer drag rotates the grid.
 - viem public client + injected EIP-1193 wallet. Contract calls are simulated prior to broadcast.
 - Solidity vault with per-agent spending caps (UTC calendar day), allowlisted recipients, pause, revocation, execution logs and owner withdrawal. No server signing keys.
-- X Layer testnet chain ID 1952 uses viem's chain definition and configured public RPC. The console displays RPC failures rather than substituting fake data.
+- X Layer testnet chain ID 1952 uses the official public RPC endpoints with fallback (see src/chain.mjs). The console displays RPC failures rather than substituting fake data.
 - Activity fetches recent 5,000 blocks; not a fully indexed history.
 
 ## Build

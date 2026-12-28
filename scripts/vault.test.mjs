@@ -33,6 +33,11 @@ test('vault: owner enforcement, allowlist, budget, payment receipt, pause, revok
  await assert.rejects(()=>write(agent,'execute',[recipient.address,wei('0.06')]));
  await write(owner,'configureAgent',[agent.address,wei('0.1'),wei('0.15'),true]);
  assert.deepEqual(await read('preview',[agent.address,recipient.address,wei('0.06')]),[false,5]);
+ await write(owner,'setRecipient',[agent.address,recipient.address,false]);
+ assert.deepEqual(await read('preview',[agent.address,recipient.address,wei('0.01')]),[false,3]);
+ await write(owner,'setRecipient',[agent.address,recipient.address,true]);
+ await provider.request({method:'evm_increaseTime',params:[86400]});await provider.request({method:'evm_mine',params:[]});
+ assert.deepEqual(await read('preview',[agent.address,recipient.address,wei('0.1')]),[true,0]);
  await write(owner,'pause',[true]);assert.deepEqual(await read('preview',[agent.address,recipient.address,wei('0.01')]),[false,1]);
  await write(owner,'pause',[false]);await write(owner,'configureAgent',[agent.address,0n,0n,false]);assert.deepEqual(await read('preview',[agent.address,recipient.address,wei('0.01')]),[false,2]);
  await assert.rejects(()=>write(agent,'withdraw',[agent.address,wei('0.1')]));
