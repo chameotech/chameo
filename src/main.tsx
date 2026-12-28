@@ -34,6 +34,7 @@ import {
   type StreamEvent,
 } from "./types";
 import "./style.css";
+import { Landing } from "./Landing";
 type Page = "workspace" | "agents" | "results" | "history";
 type Health = {
   liveConfigured: boolean;
@@ -935,4 +936,6 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  window.location.pathname.startsWith("/app") ? <App /> : <Landing />,
+);

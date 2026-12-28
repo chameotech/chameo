@@ -14,7 +14,7 @@ app.use((_req, res, next) => {
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; script-src 'self'; frame-ancestors 'none'",
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://prod.spline.design https://cdn.spline.design; connect-src 'self' https://prod.spline.design https://cdn.spline.design; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; font-src 'self' data:; frame-ancestors 'none'",
   );
   next();
 });
@@ -84,24 +84,20 @@ app.get("/api/history", async (req, res) => {
 app.post("/api/simulate", async (req, res) => {
   const parsed = scenarioSchema.safeParse(req.body);
   if (!parsed.success) {
-    res
-      .status(400)
-      .json({
-        error: parsed.error.issues
-          .map((i) => i.path.join(".") + ": " + i.message)
-          .join("; "),
-      });
+    res.status(400).json({
+      error: parsed.error.issues
+        .map((i) => i.path.join(".") + ": " + i.message)
+        .join("; "),
+    });
     return;
   }
   const s = parsed.data,
     owner = session(req, res);
   if (s.mode === "live" && (!configured() || !authorized(req))) {
-    res
-      .status(403)
-      .json({
-        error:
-          "Live mode requires configured server credentials and a valid access code.",
-      });
+    res.status(403).json({
+      error:
+        "Live mode requires configured server credentials and a valid access code.",
+    });
     return;
   }
   const now = Date.now();
@@ -113,12 +109,10 @@ app.post("/api/simulate", async (req, res) => {
     (state && now - state.last < 1500) ||
     (s.mode === "live" && liveActive >= 2)
   ) {
-    res
-      .status(429)
-      .json({
-        error:
-          "A simulation is already running or the server is busy. Try again shortly.",
-      });
+    res.status(429).json({
+      error:
+        "A simulation is already running or the server is busy. Try again shortly.",
+    });
     return;
   }
   sessions.set(owner, { active: true, last: now });
@@ -142,14 +136,12 @@ app.post("/api/simulate", async (req, res) => {
     let persisted = false;
     if (db) {
       try {
-        const { error } = await db
-          .from("simulation_runs")
-          .insert({
-            id: run.id,
-            owner_hash: owner,
-            created_at: run.createdAt,
-            payload: run,
-          });
+        const { error } = await db.from("simulation_runs").insert({
+          id: run.id,
+          owner_hash: owner,
+          created_at: run.createdAt,
+          payload: run,
+        });
         persisted = !error;
       } catch {
         /* local fallback handled by frontend */

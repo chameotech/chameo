@@ -20,7 +20,7 @@ In a second terminal:
 npm run dev
 ```
 
-Visit the URL printed by Vite. Demo mode works without keys. The frontend proxies /api to localhost:8787. A rule-based demo adjusts numerical signals according to initial variables and previous turns; it does not call AI.
+Visit the URL printed by Vite for the landing page; enter the workspace at /app. Demo mode works without keys. The frontend proxies /api to localhost:8787. A rule-based demo adjusts numerical signals according to initial variables and previous turns; it does not call AI.
 
 ## Live AI
 
@@ -52,3 +52,7 @@ The build generates index.html locally via scripts/entry.mjs. It is intentionall
 ## Current limits
 
 Demo is deterministic and explicitly labeled. Live agents are fictional model personas, not real people. Scores are heuristic and scenarios do not access actual market data. Live AI and database persistence require credentials and integration testing. History uses local storage and optional Supabase; no user accounts, billing or production-grade abuse prevention yet. No x402.
+
+## Landing page
+
+The Spline Scene hero integrates the user-provided 21st.dev component by @serafimcloud (MIT) and its supplied hosted scene. The scene loads from prod.spline.design, requires supported graphics and internet access, and falls back to the Chameo logo if unavailable. The dashboard and simulation API remain independent of the 3D scene. HTML overlays from third-party scenes are disabled.
