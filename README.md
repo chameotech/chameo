@@ -1,58 +1,48 @@
-# Chameo
+# ChameoX
 
-**Simulate before you execute.** An AI scenario simulation workspace for founders and builders.
+**Autonomy Under Control** — programmable governance infrastructure for autonomous agents on X Layer.
 
-Chameo models stakeholder interactions over multiple rounds. Results expose assumptions, subjective support and risk signals, and suggested next steps. It is not predictive market research or financial advice.
+## Development status
 
-## Development
+This is an experimental testnet prototype. The landing page's rotating isometric grid is illustrative, not network telemetry. The governance console reads X Layer testnet RPC, supports injected EVM wallet signatures, deploys/loads a native OKB vault, and submits policy changes, deposits, withdrawals and agent transfers. The deployed vault is owner-controlled; it cannot govern an agent's independent wallet balance. The contract is unaudited. No mainnet transactions, stablecoin tokens, x402, OnchainOS, human approval workflow, arbitrary calls, server authentication or billing are implemented.
 
-Requires Node.js 22+ and npm. Install dependencies using the lockfile:
-
+## Run locally
 ```sh
 npm ci
-cp .env.example .env
-npm run server
-```
-
-In a second terminal:
-
-```sh
+npm run contract:compile
 npm run dev
 ```
+Use a separate test wallet with test OKB on chain 1952. Open Console, deploy the vault through the owner wallet, explicitly allow a recipient, set a per-transfer/daily limit for a separate agent wallet, and fund the vault with test OKB. Switch to the agent wallet, load the same vault, preview and execute. Switch back to owner to revoke the agent or pause the vault. Withdraw remaining test OKB using the owner wallet. Never deposit production funds.
 
-Visit the URL printed by Vite for the landing page; enter the workspace at /app. Demo mode works without keys. The frontend proxies /api to localhost:8787. A rule-based demo adjusts numerical signals according to initial variables and previous turns; it does not call AI.
+## Architecture
 
-## Live AI
+- React + Vite + TypeScript + GSAP adapted from the supplied Summit Teams template.
+- Canvas 2D projected isometric grid; pointer drag rotates the grid.
+- viem public client + injected EIP-1193 wallet. Contract calls are simulated prior to broadcast.
+- Solidity vault with per-agent spending caps (UTC calendar day), allowlisted recipients, pause, revocation, execution logs and owner withdrawal. No server signing keys.
+- X Layer testnet chain ID 1952 uses viem's chain definition and configured public RPC. The console displays RPC failures rather than substituting fake data.
+- Activity fetches recent 5,000 blocks; not a fully indexed history.
 
-Set OPENROUTER*API_KEY and OPENROUTER_MODEL in the server-only environment. Choose an available OpenRouter model supporting text completions and JSON output. Set a long random LIVE_ACCESS_CODE, then use it in Live AI mode. Never commit credentials or put them in VITE*\* variables. Assign a provider-side spending limit before enabling paid runs. A run makes at most 30 sequential model calls and stops on invalid responses or provider failure. The code does not estimate actual provider charges. Live provider access must be tested with your own credentials.
-
-## Supabase
-
-Create a Supabase project; run supabase/schema.sql in the SQL editor. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY only on the backend. RLS is enabled and direct access by anon/authenticated roles revoked. The server uses a random HttpOnly browser session cookie to isolate history and stores the SHA-256 digest, not the raw cookie. If persistence is unconfigured or fails, successful results are stored in browser local storage instead. Browser history is not account-based authentication; do not use for confidential scenarios or public multi-tenant production without adding proper authentication and access control. Do not share live access codes publicly.
-
-## Build & run
-
+## Build
 ```sh
-npm run test
+npm ci
+npm run contract:compile
 npm run build
-npm start
+npm run preview
 ```
 
-The build generates index.html locally via scripts/entry.mjs. It is intentionally ignored in Git, as are build outputs and environment secrets. Node serves the compiled frontend and API from one origin. For public production, use a Node-capable host with HTTPS, configure secrets in its dashboard, set NODE_ENV=production, and implement user authentication, durable quotas and rate limiting. GitHub Pages alone cannot execute the Node backend.
+## Deployment
 
-## Structure
+Deploy the generated `dist/` directory to a static HTTPS host. Configure custom domain chameo.tech after verifying DNS and hosting. Contract deployment is separate and explicitly requires a wallet signature; no mainnet contract is deployed here.
 
-- src/ — React, TypeScript and styles
-- server/ — Node/Express API, simulation orchestration, OpenRouter and Supabase
-- supabase/ — database migration
-- tests/ — engine tests
-- public/ — approved brand logo
-- scripts/ — generated Vite entry
+## Source attribution
 
-## Current limits
+Adapted from **Summit Teams Template** by Kedhareswer Naidu (https://kedhar.pages.dev), MIT per the supplied template README. Original template source notice preserved in `THIRD_PARTY_NOTICES.md`. ChameoX mark supplied by project owner. No external photos are loaded by the landing page.
 
-Demo is deterministic and explicitly labeled. Live agents are fictional model personas, not real people. Scores are heuristic and scenarios do not access actual market data. Live AI and database persistence require credentials and integration testing. History uses local storage and optional Supabase; no user accounts, billing or production-grade abuse prevention yet. No x402.
+### Local developer API
 
-## Landing page
+Run `npm run api` on the same machine (binds to localhost only). Read-only endpoints are `GET /health`, `GET /vault?address=0x...`, and `GET /preview?address=0x...&agent=0x...&recipient=0x...&amount=0.01`. No keys, secrets or server-side signing. This API is not a public production service and has no authentication.
 
-The Spline Scene hero integrates the user-provided 21st.dev component by @serafimcloud (MIT) and its supplied hosted scene. The scene loads from prod.spline.design, requires supported graphics and internet access, and falls back to the Chameo logo if unavailable. The dashboard and simulation API remain independent of the 3D scene. HTML overlays from third-party scenes are disabled.
+### Validation
+
+`npm test` deploys to a local Ganache chain and checks owner permissions, recipient allowlist, per-transfer and daily caps, transfer receipt and balance, preservation of spent amount across policy edits, pause, revoke and owner withdrawal. This is not a security audit or evidence of testnet deployment.

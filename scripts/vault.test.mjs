@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import ganache from 'ganache';
+import {createPublicClient,createWalletClient,custom,defineChain,parseEther} from 'viem';
+import {privateKeyToAccount} from 'viem/accounts';
+import fs from 'node:fs';
+const artifact=JSON.parse(fs.readFileSync('src/vault.json','utf8'));
+test('vault: owner enforcement, allowlist, budget, payment receipt, pause, revoke and withdrawal',async()=>{
+ const provider=ganache.provider({logging:{quiet:true},wallet:{totalAccounts:4},chain:{chainId:1337,hardfork:'shanghai'}});
+ try{
+ const chain=defineChain({id:1337,name:'Local test',nativeCurrency:{name:'Test ETH',symbol:'ETH',decimals:18},rpcUrls:{default:{http:['http://localhost']}}});
+ const accounts=Object.values(provider.getInitialAccounts()).map(a=>privateKeyToAccount(a.secretKey));
+ const [owner,agent,recipient,stranger]=accounts;
+ const client=createPublicClient({chain,transport:custom(provider),pollingInterval:20});
+ const wallet=a=>createWalletClient({account:a,chain,transport:custom(provider)});
+ const confirm=async hash=>{const r=await client.waitForTransactionReceipt({hash,pollingInterval:20});assert.equal(r.status,'success');return r};
+ const r=await confirm(await wallet(owner).deployContract({abi:artifact.abi,bytecode:artifact.bytecode}));
+ const address=r.contractAddress;
+ const read=(name,args=[])=>client.readContract({address,abi:artifact.abi,functionName:name,args});
+ const write=async(a,name,args=[])=>{const req=await client.simulateContract({account:a,address,abi:artifact.abi,functionName:name,args});return confirm(await wallet(a).writeContract(req.request));};
+ const wei=parseEther;
+ await confirm(await wallet(owner).sendTransaction({to:address,value:wei('1')}));
+ await assert.rejects(()=>write(stranger,'configureAgent',[agent.address,wei('0.1'),wei('0.2'),true]));
+ await write(owner,'configureAgent',[agent.address,wei('0.1'),wei('0.15'),true]);
+ assert.deepEqual(await read('preview',[agent.address,recipient.address,wei('0.1')]),[false,3]);
+ await write(owner,'setRecipient',[agent.address,recipient.address,true]);
+ assert.deepEqual(await read('preview',[agent.address,recipient.address,wei('0.11')]),[false,4]);
+ assert.deepEqual(await read('preview',[agent.address,recipient.address,wei('0.1')]),[true,0]);
+ const before=await client.getBalance({address:recipient.address});
+ const exec=await write(agent,'execute',[recipient.address,wei('0.1')]);
+ assert.equal(await client.getBalance({address:recipient.address,blockNumber:exec.blockNumber}),before+wei('0.1'));
+ assert.equal(exec.logs.length,1);
+ await assert.rejects(()=>write(agent,'execute',[recipient.address,wei('0.06')]));
+ await write(owner,'configureAgent',[agent.address,wei('0.1'),wei('0.15'),true]);
+ assert.deepEqual(await read('preview',[agent.address,recipient.address,wei('0.06')]),[false,5]);
+ await write(owner,'pause',[true]);assert.deepEqual(await read('preview',[agent.address,recipient.address,wei('0.01')]),[false,1]);
+ await write(owner,'pause',[false]);await write(owner,'configureAgent',[agent.address,0n,0n,false]);assert.deepEqual(await read('preview',[agent.address,recipient.address,wei('0.01')]),[false,2]);
+ await assert.rejects(()=>write(agent,'withdraw',[agent.address,wei('0.1')]));
+ const bal=await client.getBalance({address});
+ await write(owner,'withdraw',[owner.address,bal]);
+ assert.equal(await client.getBalance({address}),0n);
+ }finally{await provider.disconnect()}
+});
