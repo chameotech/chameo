@@ -2,6 +2,10 @@
 
 **Autonomy Under Control** — programmable governance infrastructure for autonomous agents on X Layer.
 
+## Documentation
+
+[Developer documentation](docs/index.html) — quickstart, architecture, policy enforcement, contract reference, local API, testing and limitations.
+
 ## Development status
 
 This is an experimental testnet prototype. The landing page's rotating isometric grid is illustrative, not network telemetry. The governance console reads X Layer testnet RPC, supports injected EVM wallet signatures, deploys/loads a native OKB vault, and submits policy changes, deposits, withdrawals and agent transfers. The deployed vault is owner-controlled; it cannot govern an agent's independent wallet balance. The contract is unaudited. No mainnet transactions, stablecoin tokens, x402, OnchainOS, human approval workflow, arbitrary calls, server authentication or billing are implemented.
